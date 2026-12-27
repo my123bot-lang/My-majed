@@ -340,12 +340,12 @@ ok(waRows[6].id === "7", "صف سياسة الرواتب يحافظ على ال�
     "القائمة تُجرَّب أولاً عندما لا يكون هناك فشل"
   );
   ok(
-    nextInteractiveAttempt("list", { listFailed: true }) === "list",
-    "فشل القائمة لا يحوّلها إلى رسائل أزرار مقسّمة"
+    nextInteractiveAttempt("list", { listFailed: true }) === "buttons",
+    "إذا لم تصل القائمة تُرسل نفس الخيارات أزراراً حتى لا يبقى العميل بلا قائمة"
   );
   ok(
-    nextInteractiveAttempt("list", { listPaused: true }) === "list",
-    "القائمة تبقى قائمة واحدة حتى بعد محاولة فاشلة"
+    nextInteractiveAttempt("list", { listPaused: true }) === "buttons",
+    "بعد فشل القائمة نرسل أزراراً بدل ترك المحادثة بلا خيارات"
   );
   ok(
     nextInteractiveAttempt("buttons", { listPaused: true, listFailed: true }) ===
@@ -356,8 +356,8 @@ ok(waRows[6].id === "7", "صف سياسة الرواتب يحافظ على ال�
     nextInteractiveAttempt("list", {
       listFailed: true,
       buttonsPaused: true,
-    }) === "list",
-    "القائمة لا تتحول إلى نص مرقم عند فشل محاولة سابقة"
+    }) === "text",
+    "النص المرقّم فقط إذا فشلت القائمة والأزرار معاً"
   );
   ok(
     nextInteractiveAttempt("list", { sessionWindow: true }) === "text" &&
@@ -559,6 +559,46 @@ ok(waRows[6].id === "7", "صف سياسة الرواتب يحافظ على ال�
     "لا نص انقطاع بعد إغلاق الجلسة"
   );
   sessionStore.clearSession(debtFrom);
+
+  const { sendInteractiveViaInterakt } = require("../lib/interakt-client");
+  const previousKey = process.env.INTERAKT_API_KEY;
+  const previousFetch = global.fetch;
+  process.env.INTERAKT_API_KEY = "test-key";
+  const calls = [];
+  global.fetch = async (_url, options) => {
+    const body = JSON.parse(options.body);
+    calls.push(body.type);
+    if (body.type === "InteractiveList" || body.type === "List") {
+      return {
+        ok: true,
+        status: 200,
+        text: async () =>
+          JSON.stringify({ result: false, message: "list rejected" }),
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      text: async () =>
+        JSON.stringify({ result: true, message: "Message created successfully", id: "btn" }),
+    };
+  };
+  try {
+    const sent = await sendInteractiveViaInterakt("966501234567", main);
+    ok(sent && sent.mode === "buttons-split", "رفض القائمة يرجع نفس الخيارات كأزرار");
+    ok(
+      calls.includes("InteractiveList") && calls.includes("InteractiveButton"),
+      "بعد رفض القائمة يُرسل InteractiveButton"
+    );
+    ok(
+      calls.filter((type) => type === "InteractiveButton").length === 3,
+      "الخيارات السبعة تصل في ثلاث رسائل أزرار"
+    );
+  } finally {
+    global.fetch = previousFetch;
+    if (previousKey == null) delete process.env.INTERAKT_API_KEY;
+    else process.env.INTERAKT_API_KEY = previousKey;
+  }
 
   console.log("smoke-interactive-menus: OK");
 })().catch((err) => {
