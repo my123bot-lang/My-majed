@@ -22,6 +22,7 @@
    - `INTERAKT_COUNTRY_CODE=+966`
    - `INTERAKT_REPLY_TEMPLATE=bot_reply`
    - `INTERAKT_REPLY_LANGUAGE=ar`
+   - اختياري: `PUBLIC_BASE_URL` = رابط الخدمة العام (على Render يُستخدم `RENDER_EXTERNAL_URL` تلقائياً) حتى يصل فيديو خطوات التقديم بعد رابط التقديم
 5. بعد النشر انسخ الرابط مثل:
    `https://my-majed.onrender.com`
 6. في Interakt → Developer Settings → Webhook URL:
