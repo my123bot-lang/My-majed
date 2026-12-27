@@ -30,6 +30,7 @@ const adminAuth = require("./lib/admin-auth");
 const portalAccess = require("./lib/portal-access");
 const waAccounts = require("./lib/whatsapp-accounts-store");
 const botStatus = require("./lib/bot-status");
+const { guideFilePath, FILE_NAME: APPLICATION_GUIDE_FILE } = require("./lib/application-guide");
 const { collectShareableLanIps } = require("./lib/lan-host");
 const {
   setPausedByPhone,
@@ -882,6 +883,12 @@ app.delete(
 /** توافق قديم */
 app.get("/api/auth-required", (_req, res) => {
   res.json({ required: adminAuth.hasUsers() || Boolean(ADMIN_PASSWORD) });
+});
+
+app.get(`/media/${APPLICATION_GUIDE_FILE}`, (_req, res) => {
+  res.setHeader("Content-Type", "video/mp4");
+  res.setHeader("Cache-Control", "public, max-age=86400");
+  res.sendFile(guideFilePath());
 });
 
 app.use((req, res, next) => {

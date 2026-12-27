@@ -23,6 +23,18 @@ console.log(
     : "MISSING INTERAKT_API_KEY"
 );
 console.log("  Admin / portal: GET  /");
+try {
+  const { getApplicationGuide } = require("./lib/application-guide");
+  const guide = getApplicationGuide();
+  console.log(
+    "  Application guide:",
+    guide
+      ? guide.publicUrl || "FILE OK — set PUBLIC_BASE_URL or RENDER_EXTERNAL_URL"
+      : "MISSING public/media/electronic-application-steps.mp4"
+  );
+} catch (err) {
+  console.log("  Application guide:  ", err.message);
+}
 logOwnerControlBanner(" ");
 try {
   const autoReplyControl = require("./lib/auto-reply-control");
