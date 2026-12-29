@@ -150,12 +150,38 @@ function asksCompany(sent) {
   const govFrom = "966501110206@c.us";
   await openJobType(govFrom, "تمويل شخصي");
   await handleIncomingMessage(mockMsg(govFrom, "مدني").msg);
+  const quoted = mockMsg(govFrom, "اختر نوع الجهة:");
+  ok(
+    (await handleIncomingMessage(quoted.msg)) === false,
+    "اقتباس سؤال نوع الجهة لا يُعامل كجواب"
+  );
+  ok(
+    quoted.sent.menus.length === 0 && quoted.sent.texts.length === 0,
+    "اقتباس السؤال لا يعيد أزرار نوع الجهة"
+  );
+  ok(
+    sessionStore.getSession(govFrom)?.step === "civilian_sector",
+    "بعد الاقتباس تبقى الخطوة نوع الجهة"
+  );
   const gov = mockMsg(govFrom, "حكومي");
   ok((await handleIncomingMessage(gov.msg)) === true, "اختيار حكومي يُعالَج");
   ok(asksSalary(gov.sent), "القطاع الحكومي يكمل لسؤال الراتب");
   ok(
+    !gov.sent.menus.some((m) => String(m.body || "").includes("اختر نوع الجهة")),
+    "بعد حكومي لا يُعاد سؤال نوع الجهة"
+  );
+  ok(
     sessionStore.getSession(govFrom)?.step === "salary",
     "جلسة الحكومي تبقى على الراتب"
+  );
+  const repeatedGov = mockMsg(govFrom, "حكومي");
+  ok(
+    (await handleIncomingMessage(repeatedGov.msg)) === false,
+    "تكرار ضغطة حكومي بعد سؤال الراتب يُتجاهل"
+  );
+  ok(
+    repeatedGov.sent.texts.length === 0,
+    "تكرار حكومي لا يرسل رسالة راتب غير صالح"
   );
 
   const retiredFrom = "966501110207@c.us";
