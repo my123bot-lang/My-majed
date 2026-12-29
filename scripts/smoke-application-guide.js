@@ -69,29 +69,35 @@ function mockMsg(from, body) {
   session.step = "application_method";
   session.jobCategory = "civilian";
   session.salary = 12000;
-  const electronic = mockMsg(from, "إلكتروني");
+  const sales = mockMsg(from, "موظف المبيعات");
   ok(
-    (await handleIncomingMessage(electronic.msg)) === true,
-    "اختيار التقديم الإلكتروني يُعالَج"
+    (await handleIncomingMessage(sales.msg)) === true,
+    "اختيار التقديم عن طريق موظف المبيعات يُعالَج"
   );
   ok(
-    electronic.sent.texts.some((t) => String(t).includes("رابط التقديم")),
-    "رسالة رابط التقديم تُرسل أولاً"
+    sales.sent.texts.some((t) =>
+      String(t).includes("سيتم الرد عليك من خلال موظف المبيعات في أقرب وقت ممكن")
+    ),
+    "بعد اختيار موظف المبيعات يُرد بأن الموظف سيتواصل قريباً"
   );
-  ok(electronic.sent.media.length === 1, "بعد الرابط يُرسل فيديو الخطوات مرة واحدة");
   ok(
-    electronic.sent.media[0]?.fileName === FILE_NAME,
-    "الفيديو المرسل هو دليل خطوات التقديم"
+    !sales.sent.texts.some((t) => String(t).includes("رابط التقديم")),
+    "اختيار موظف المبيعات لا يرسل رابط التقديم"
   );
+  ok(sales.sent.media.length === 0, "اختيار موظف المبيعات لا يرسل فيديو الخطوات");
   sessionStore.clearSession(from);
 
   sessionStore.startSession(from);
   const branchSession = sessionStore.getSession(from);
   branchSession.step = "application_method";
-  const branch = mockMsg(from, "زيارة فرع");
+  const branch = mockMsg(from, "زيارة الفرع");
   ok(
     (await handleIncomingMessage(branch.msg)) === true,
     "اختيار زيارة الفرع يُعالَج"
+  );
+  ok(
+    branch.sent.texts.some((t) => String(t).includes("معرض السديري")),
+    "زيارة الفرع تُرد كما في السابق بموقع الفرع"
   );
   ok(branch.sent.media.length === 0, "زيارة الفرع لا ترسل فيديو التقديم الإلكتروني");
   sessionStore.clearSession(from);

@@ -509,7 +509,7 @@
     const apps = bucket.applications || { electronic: 0, branch: 0 };
     const items = [
       ...MAIN_METRICS.map((m) => ({ num: bucket[m.key] || 0, lbl: m.label })),
-      { num: apps.electronic || 0, lbl: "إلكتروني", highlight: true },
+      { num: apps.electronic || 0, lbl: "مبيعات", highlight: true },
       { num: apps.branch || 0, lbl: "فرع", highlight: true },
     ];
     container.innerHTML = items
@@ -663,7 +663,7 @@
               ? "branch"
               : null)
         : row;
-    if (m === "electronic") return "إلكتروني";
+    if (m === "electronic") return "موظف المبيعات";
     if (m === "branch") return "فرع";
     return "—";
   }
