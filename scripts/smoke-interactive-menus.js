@@ -96,6 +96,26 @@ ok(
   "صيغة Cloud API للأزرار"
 );
 
+const applyMenu = menus.applicationMethod();
+ok(
+  applyMenu.body.includes("موظف المبيعات") && applyMenu.body.includes("زيارة الفرع"),
+  "سؤال التقديم: موظف المبيعات أو زيارة الفرع"
+);
+ok(
+  applyMenu.buttons[0].title === "موظف المبيعات" &&
+    applyMenu.buttons[1].title === "زيارة الفرع",
+  "أزرار التقديم: موظف المبيعات وزيارة الفرع"
+);
+ok(
+  applyMenu.buttons.every((b) => String(b.title).length <= 20),
+  "عناوين أزرار التقديم ضمن حد واتساب"
+);
+const applyText = menuToText(applyMenu);
+ok(
+  applyText.includes("1- موظف المبيعات") && applyText.includes("2- زيارة الفرع"),
+  "النص البديل لسؤال التقديم يعرض الخيارين"
+);
+
 const chunks = listToButtonMenuChunks(main);
 ok(chunks.length === 3, "القائمة ذات 7 صفوف تنقسم إلى 3 مجموعات أزرار");
 ok(
