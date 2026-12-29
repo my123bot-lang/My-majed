@@ -399,6 +399,21 @@ ok(waRows[6].id === "7", "صف سياسة الرواتب يحافظ على ال�
   );
   ok(buttonBody === "نعم", "ضغطة نعم لا تُقرأ كنص السؤال");
 
+  const nestedButton = resolveInboundBody(
+    {
+      message_content_type: "Interactive",
+      message: JSON.stringify({
+        type: "interactive",
+        interactive: {
+          type: "button_reply",
+          button_reply: { id: "civ_gov", title: "حكومي" },
+        },
+      }),
+    },
+    null
+  );
+  ok(nestedButton === "حكومي", "رد الزر المتداخل يُقرأ كعنوان الزر لا كنص فارغ");
+
   const click = parseButtonClick({
     type: "message_api_clicked",
     data: {
