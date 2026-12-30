@@ -113,12 +113,57 @@ function mockMsg(from, body) {
     "الموافقة على شراء المديونية تُعالَج"
   );
   ok(
-    debtYes.sent.texts.some((t) => String(t).includes("رابط التقديم")),
-    "شراء المديونية يرسل رابط التقديم"
+    debtYes.sent.menus.some((menu) =>
+      String(menu.body || "").includes("موظف المبيعات")
+    ),
+    "بعد الموافقة على شراء المديونية يُسأل عن موظف المبيعات أو زيارة الفرع"
   );
   ok(
-    debtYes.sent.media.length === 1,
-    "بعد رابط شراء المديونية يُرسل فيديو الخطوات"
+    !debtYes.sent.texts.some((t) => String(t).includes("رابط التقديم")),
+    "الموافقة على شراء المديونية لا ترسل رابط التقديم قبل اختيار الطريقة"
+  );
+  ok(
+    sessionStore.getSession(from)?.step === "application_method",
+    "جلسة شراء المديونية تنتقل لسؤال طريقة التقديم"
+  );
+
+  const debtSales = mockMsg(from, "موظف المبيعات");
+  ok(
+    (await handleIncomingMessage(debtSales.msg)) === true,
+    "اختيار موظف المبيعات لشراء المديونية يُعالَج"
+  );
+  ok(
+    debtSales.sent.texts.some((t) =>
+      String(t).includes("سيتم الرد عليك من خلال موظف المبيعات في أقرب وقت ممكن")
+    ),
+    "شراء المديونية عبر موظف المبيعات يُرد بأن الموظف سيتواصل قريباً"
+  );
+  ok(
+    !debtSales.sent.texts.some((t) => String(t).includes("رابط التقديم")),
+    "موظف المبيعات في شراء المديونية لا يرسل رابط التقديم"
+  );
+  ok(
+    debtSales.sent.media.length === 0,
+    "موظف المبيعات في شراء المديونية لا يرسل فيديو الخطوات"
+  );
+  sessionStore.clearSession(from);
+
+  sessionStore.startSession(from);
+  const debtBranchSession = sessionStore.getSession(from);
+  debtBranchSession.flow = "debt_purchase";
+  debtBranchSession.step = "application_method";
+  const debtBranch = mockMsg(from, "زيارة الفرع");
+  ok(
+    (await handleIncomingMessage(debtBranch.msg)) === true,
+    "اختيار زيارة الفرع لشراء المديونية يُعالَج"
+  );
+  ok(
+    debtBranch.sent.texts.some((t) => String(t).includes("معرض السديري")),
+    "زيارة الفرع في شراء المديونية تُرد بموقع الفرع"
+  );
+  ok(
+    debtBranch.sent.media.length === 0,
+    "زيارة الفرع في شراء المديونية لا ترسل فيديو التقديم الإلكتروني"
   );
   sessionStore.clearSession(from);
 
