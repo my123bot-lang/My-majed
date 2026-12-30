@@ -139,6 +139,7 @@ module.exports = {
       "commitments",
       "debt_purchase_amount",
       "debt_continue",
+      "application_method",
     ],
     interestRatePercent: 12,
     surplusMaxRatioOfDebt: 0.5,
@@ -165,7 +166,6 @@ module.exports = {
     interestRate: 12,
     /** أقصى فائض شخصي = نسبة من مبلغ المديونية (مثال 20000 → فائض حتى 10000) */
     surplusMaxRatioOfDebt: 0.5,
-    letterCompanyExample: "إمكان",
   },
 
   // ---------------------------------------------------------------------------
@@ -872,17 +872,6 @@ ${personalFormatted} ريال شخصي
 الفائض الشخصي: ${surplusFormatted} ريال
 
 القسط الشهري (على الإجمالي): ${installmentFormatted} ريال`,
-
-    debtPurchaseComplete: (employeeName, employeePhone, portalUrl, letterCompany) =>
-      `لإكمال طلب شراء المديونية:
-
-تواصل مع الموظف ${employeeName}:
-${employeePhone}
-
-يرجى إحضار خطاب شراء مديونية (مثال: من شركة ${letterCompany})
-
-رابط التقديم الإلكتروني:
-${portalUrl}`,
 
     electronicApplication: (portalUrl, employeeName, employeePhone, salesCode) => {
       const code = String(salesCode || "SF1888").toLowerCase();
