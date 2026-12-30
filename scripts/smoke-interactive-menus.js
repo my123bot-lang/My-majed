@@ -141,24 +141,38 @@ ok(
   "النص البديل بنفس أرقام الخيارات"
 );
 
-const sectorText = menuToText(menus.civilianSector());
+const sectorMenu = menus.civilianSector();
+ok(sectorMenu.kind === "list", "سؤال نوع الجهة قائمة بزر الخيارات");
+ok(sectorMenu.buttonText === "الخيارات", "زر نوع الجهة: الخيارات");
+const sectorText = menuToText(sectorMenu);
 ok(
   sectorText.includes("اختر نوع الجهة:") &&
     sectorText.includes("1- حكومي") &&
     sectorText.includes("2- قطاع خاص") &&
     !sectorText.includes("civ_gov") &&
     !sectorText.includes("civ_private"),
-  "إذا فشلت أزرار نوع الجهة يظهر ترقيم للعميل بدون المعرف الداخلي"
+  "إذا فشلت قائمة نوع الجهة يظهر ترقيم للعميل بدون المعرف الداخلي"
 );
 
-const jobText = menuToText(menus.jobType());
+const jobMenu = menus.jobType();
+ok(jobMenu.kind === "list", "سؤال القطاع قائمة بزر الخيارات");
+ok(jobMenu.buttonText === "الخيارات", "زر القطاع: الخيارات");
+ok(
+  jobMenu.rows.map((r) => r.title).join(",") === "مدني,عسكري,متقاعد",
+  "صفوف القطاع: مدني وعسكري ومتقاعد"
+);
+const jobList = buildListMessageData(jobMenu.body, jobMenu.buttonText, jobMenu.rows);
+ok(jobList.message.type === "list", "حمولة سؤال القطاع InteractiveList");
+ok(jobList.message.action.button === "الخيارات", "سؤال القطاع يفتح بزر الخيارات");
+const jobText = menuToText(jobMenu);
 ok(
   jobText.includes("1- مدني") &&
     jobText.includes("2- عسكري") &&
     jobText.includes("3- متقاعد") &&
     !jobText.includes("job_civilian"),
-  "النص البديل للقطاع بأرقام، ومعرف الزر يبقى داخلياً"
+  "النص البديل للقطاع بأرقام، ومعرف الصف يبقى داخلياً"
 );
+ok(menus.jobTypeInvalid().kind === "list", "إعادة سؤال القطاع تبقى قائمة");
 
 ok(
   parseInquiryType("تمويل شخصي") === "personal" &&
@@ -628,6 +642,86 @@ ok(waRows[6].id === "7", "صف سياسة الرواتب يحافظ على ال�
     ok(
       calls.filter((type) => type === "InteractiveButton").length === 3,
       "الخيارات السبعة تصل في ثلاث رسائل أزرار"
+    );
+  } finally {
+    global.fetch = previousFetch;
+    if (previousKey == null) delete process.env.INTERAKT_API_KEY;
+    else process.env.INTERAKT_API_KEY = previousKey;
+  }
+
+  process.env.INTERAKT_API_KEY = "test-key";
+  const sectorCalls = [];
+  global.fetch = async (_url, options) => {
+    const body = JSON.parse(options.body);
+    sectorCalls.push({
+      type: body.type,
+      button: body?.data?.message?.action?.button || null,
+      titles: (body?.data?.message?.action?.sections?.[0]?.rows || []).map(
+        (row) => row.title
+      ),
+    });
+    return {
+      ok: true,
+      status: 200,
+      text: async () =>
+        JSON.stringify({
+          result: true,
+          message: "Message created successfully",
+          id: "sector-list",
+        }),
+    };
+  };
+  try {
+    await sendInteractiveViaInterakt("966501234567", menus.jobType());
+    ok(
+      sectorCalls.length === 1 && sectorCalls[0].type === "InteractiveList",
+      "سؤال القطاع يُرسل قائمة لا نصاً مرقماً"
+    );
+    ok(
+      sectorCalls[0].button === "الخيارات" &&
+        sectorCalls[0].titles.join(",") === "مدني,عسكري,متقاعد",
+      "قائمة القطاع فيها زر الخيارات والقطاعات الثلاثة"
+    );
+  } finally {
+    global.fetch = previousFetch;
+    if (previousKey == null) delete process.env.INTERAKT_API_KEY;
+    else process.env.INTERAKT_API_KEY = previousKey;
+  }
+
+  process.env.INTERAKT_API_KEY = "test-key";
+  const buttonFallbackCalls = [];
+  global.fetch = async (_url, options) => {
+    const body = JSON.parse(options.body);
+    buttonFallbackCalls.push(body.type);
+    if (body.type === "InteractiveButton" || body.type === "Button") {
+      return {
+        ok: true,
+        status: 200,
+        text: async () =>
+          JSON.stringify({ result: false, message: "buttons rejected" }),
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      text: async () =>
+        JSON.stringify({
+          result: true,
+          message: "Message created successfully",
+          id: "yesno-list",
+        }),
+    };
+  };
+  try {
+    const sent = await sendInteractiveViaInterakt(
+      "966501234567",
+      menus.yesNo("هل ترغب؟")
+    );
+    ok(sent && sent.id === "yesno-list", "رفض الأزرار يرجع نفس السؤال كقائمة");
+    ok(
+      buttonFallbackCalls.includes("InteractiveButton") &&
+        buttonFallbackCalls.includes("InteractiveList"),
+      "بعد رفض الأزرار تُرسل InteractiveList حتى يظهر زر الخيارات"
     );
   } finally {
     global.fetch = previousFetch;
