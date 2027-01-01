@@ -214,6 +214,22 @@ function mockMsg(from, body) {
   ok(restart.sent.menus.length >= 1, "تُرسل القائمة بعد رقم 1");
   sessionStore.clearSession(droppedFrom);
 
+  const flowFrom = "966501110007@c.us";
+  sessionStore.clearSession(flowFrom);
+  const hello = mockMsg(flowFrom, "مرحبا");
+  ok((await handleIncomingMessage(hello.msg)) === true, "مرحبا يفتح القائمة قبل اختيار 1");
+  const pickOne = mockMsg(flowFrom, "1");
+  ok((await handleIncomingMessage(pickOne.msg)) === true, "رقم 1 بعد مرحبا يكمل المحادثة");
+  ok(
+    pickOne.sent.menus.some((menu) => String(menu.body || "").includes("أي قطاع")),
+    "بعد رقم 1 يُسأل العميل عن القطاع ولا يسكت البوت"
+  );
+  ok(
+    sessionStore.getSession(flowFrom)?.step === "job_type",
+    "رقم 1 بعد التحية ينقل الجلسة لسؤال القطاع"
+  );
+  sessionStore.clearSession(flowFrom);
+
   const { enqueueTurn } = require("../lib/inbound-turn-queue");
   const turnOrder = [];
   let releaseFirst;
