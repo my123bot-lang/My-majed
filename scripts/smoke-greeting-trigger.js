@@ -6,7 +6,7 @@
  * «السلام عليكم» يفتح القائمة لعميل جديد فقط — لا يعيد ضبط الحسبة وسط الجلسة.
  */
 const assert = require("assert");
-const { matchesStartKeyword, isPoliteGreeting } = require("../lib/validators");
+const { matchesStartKeyword, isPoliteGreeting, isHelloPing } = require("../lib/validators");
 const CONFIG = require("../config");
 const sessionStore = require("../lib/session");
 const { handleIncomingMessage } = require("../lib/handlers");
@@ -46,6 +46,14 @@ ok(isPoliteGreeting("السلام"), "isPoliteGreeting: السلام");
 ok(matchesStartKeyword("سلام", KEYWORDS), "سلام وحدها تفتح القائمة");
 ok(matchesStartKeyword("السلام", KEYWORDS), "السلام وحدها تفتح القائمة");
 ok(isPoliteGreeting("أهلا"), "isPoliteGreeting: أهلا");
+ok(isHelloPing("الو"), "isHelloPing: الو");
+ok(isHelloPing("الوووووو"), "isHelloPing: الوووووو");
+ok(isHelloPing("ألو"), "isHelloPing: ألو");
+ok(isHelloPing("هلو"), "isHelloPing: هلو");
+ok(isHelloPing("الو السلام عليكم"), "isHelloPing: الو مع تحية بعدها");
+ok(isPoliteGreeting("الوووووو"), "الوووووو تحية تفتح القائمة");
+ok(!isHelloPing("الوان"), "الوان ليست تحية الو");
+ok(!isHelloPing("الوالد"), "الوالد ليست تحية الو");
 ok(!isPoliteGreeting("1"), "isPoliteGreeting does not treat 1 as a greeting");
 ok(!matchesStartKeyword("101234567", KEYWORDS), "order number starting with 1 does NOT match");
 ok(!matchesStartKeyword("10", KEYWORDS), "short numeric starting with 1 does NOT match");
@@ -181,6 +189,30 @@ function mockMsg(from, body) {
   ok(salamOnlyHandled === true, "سلام وحدها تفتح القائمة لعميل جديد");
   ok(salamOnly.sent.menus.length >= 1, "تُرسل القائمة بعد سلام");
   sessionStore.clearSession(salamOnlyFrom);
+
+  const aloFrom = "966501110008@c.us";
+  sessionStore.clearSession(aloFrom);
+  const alo = mockMsg(aloFrom, "الوووووو");
+  const aloHandled = await handleIncomingMessage(alo.msg);
+  ok(aloHandled === true, "الوووووو تفتح القائمة لعميل جديد");
+  ok(alo.sent.menus.length >= 1, "تُرسل القائمة بعد الوووووو");
+  ok(sessionStore.getSession(aloFrom), "تُفتح جلسة بعد الوووووو");
+  sessionStore.clearSession(aloFrom);
+
+  const aloMidFrom = "966501110009@c.us";
+  sessionStore.clearSession(aloMidFrom);
+  sessionStore.startSession(aloMidFrom);
+  const aloMidSession = sessionStore.getSession(aloMidFrom);
+  aloMidSession.step = "salary";
+  aloMidSession.jobCategory = "civilian";
+  const aloMid = mockMsg(aloMidFrom, "الو");
+  const aloMidHandled = await handleIncomingMessage(aloMid.msg);
+  ok(aloMidHandled === true, "الو أثناء سؤال الراتب لا يُتجاهل");
+  ok(
+    sessionStore.getSession(aloMidFrom)?.step === "salary",
+    "الو وسط الحسبة لا يعيد القائمة الرئيسية"
+  );
+  sessionStore.clearSession(aloMidFrom);
 
   const droppedFrom = "966501110006@c.us";
   sessionStore.clearSession(droppedFrom);
