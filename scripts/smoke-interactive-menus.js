@@ -248,8 +248,8 @@ ok(waRows[6].id === "7", "صف سياسة الرواتب يحافظ على ال�
     menus.jobTypeInvalid()
   );
   ok(
-    timeoutText === "",
-    "مهلة الأزرار لا ترسل النص المرقم لأن الرسالة قد تكون وصلت"
+    timeoutText.includes("أي قطاع") || timeoutText.includes("مدني"),
+    "مهلة الأزرار ترسل النص المرقم حتى لا يبقى العميل بلا رد"
   );
 
   const spec = buildMenuPollSpec(main);
